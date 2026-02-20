@@ -1,0 +1,104 @@
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>MyRepairPal</title>  
+    <link rel="stylesheet" href="style.css">  
+</head>  
+<body>  
+
+    <div id="root">  
+        <div class="chat-container">  
+            <!-- Chatbot Header -->  
+            <div class="chat-header">  
+                <h1>MyRepairPal</h1>  
+                <p class="motto">Helping one at a time</p>  
+            </div>  
+
+            <!-- Chatbox -->  
+            <div class="chat-box" id="chatBox"></div>  
+
+            <!-- Image Upload & Drag-and-Drop -->  
+            <div class="upload-area" id="uploadArea">  
+                <label for="imageInput" style="cursor: pointer;">  
+                    Click to upload  
+                    <input type="file" id="imageInput" accept="image/*" hidden>  
+                </label>  
+            </div>  
+
+            <!-- Input Area -->  
+            <div class="input-area">  
+                <input type="text" id="messageInput" placeholder="Type a message...">  
+                <button class="send-button" onclick="sendMessage()">Send</button>  
+            </div>  
+        </div>  
+    </div>  
+
+    <script>  
+        document.getElementById("uploadArea").addEventListener("click", function() {  
+            document.getElementById("imageInput").click();  
+        });  
+
+        document.getElementById("imageInput").addEventListener("change", function(event) {  
+            const file = event.target.files[0];  
+            if (file) {  
+                uploadImage(file);  
+                event.target.value = ""; // Clear the input to avoid preview  
+            }  
+        });  
+
+        document.getElementById("uploadArea").addEventListener("dragover", function(event) {  
+            event.preventDefault();  
+        });  
+
+        document.getElementById("uploadArea").addEventListener("drop", function(event) {  
+            event.preventDefault();  
+            const file = event.dataTransfer.files[0];  
+            if (file) {  
+                uploadImage(file);  
+            }  
+        });  
+
+        function sendMessage() {  
+            const input = document.getElementById("messageInput");  
+            const message = input.value.trim();  
+            if (!message) return;  
+
+            const chatBox = document.getElementById("chatBox");  
+            chatBox.innerHTML += `<div class="message user-message">${message}</div>`;  
+
+            fetch("http://localhost:5000/api/chatbot", {  
+                method: "POST",  
+                headers: { "Content-Type": "application/json" },  
+                body: JSON.stringify({ message })  
+            })  
+            .then(response => response.json())  
+            .then(data => {  
+                chatBox.innerHTML += `<div class="message bot-message"><p>${data.reply.replace(/\n/g, "<br>")}</p></div>`;  
+                chatBox.scrollTop = chatBox.scrollHeight;  
+            });  
+
+            input.value = "";  // Clear input  
+        }  
+
+        function uploadImage(file) {  
+            const formData = new FormData();  
+            formData.append("image", file);  
+
+            fetch("http://localhost:5000/chatbot/upload", {  
+                method: "POST",  
+                body: formData  
+            })  
+            .then(response => response.json())  
+            .then(data => {  
+                const chatBox = document.getElementById("chatBox");  
+                chatBox.innerHTML += `<div class="message bot-message">${data.message}</div>`;  
+                chatBox.scrollTop = chatBox.scrollHeight;  // Scroll to bottom  
+            })  
+            .catch(error => console.error("❌ Image upload error:", error));  
+        }  
+    </script>  
+
+</body>  
+</html>  
